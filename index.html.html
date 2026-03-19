@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Birthday Challenge!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Fredoka:wght@400;600;700&family=Press+Start+2P&family=Dancing+Script:wght@700&family=Black+Ops+One&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --pink:#ff2d75;--blue:#00e5ff;--purple:#bf5af2;
+            --gold:#ffd700;--green:#39ff14;--orange:#ff8c00;
+            --bg:#0a0a1a;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        html{
+            height:100%;overflow:hidden;
+            touch-action:manipulation;
+            -webkit-overflow-scrolling:touch;
+        }
+        body{
+            font-family:'Fredoka',sans-serif;background:var(--bg);color:#fff;
+            overflow:hidden;position:fixed;inset:0;
+            /* dvh with fallback */
+            height:100vh;height:100dvh;
+            width:100vw;
+        }
+
+        /* === BG — lightweight on mobile === */
+        .bg-grid{
+            position:fixed;inset:0;z-index:0;
+            background-image:
+                linear-gradient(rgba(255,45,117,.04) 1px,transparent 1px),
+                linear-gradient(90deg,rgba(255,45,117,.04) 1px,transparent 1px);
+            background-size:50px 50px;
+        }
+        .bg-glow{
+            position:fixed;z-index:0;border-radius:50%;opacity:.25;
+            /* Use background instead of filter:blur for mobile perf */
+            background:radial-gradient(circle,var(--pink) 0%,transparent 70%);
+            will-change:transform;
+        }
+        .bg-glow.one{width:350px;height:350px;top:-120px;left:-80px}
+        .bg-glow.two{width:300px;height:300px;bottom:-80px;right:-60px;background:radial-gradient(circle,var(--blue) 0%,transparent 70%)}
+        .bg-glow.three{width:250px;height:250px;top:35%;left:45%;background:radial-gradient(circle,var(--purple) 0%,transparent 70%)}
+
+        #particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+        /* === SCREENS === */
+        .screen{
+            position:fixed;inset:0;z-index:10;
+            display:flex;flex-direction:column;align-items:center;justify-content:center;
+            padding:20px;padding-top:env(safe-area-inset-top,20px);padding-bottom:env(safe-area-inset-bottom,20px);
+            opacity:0;transform:scale(.95);
+            transition:opacity .5s ease,transform .5s ease;
+            pointer-events:none;
+            overflow:hidden;
+        }
+        .screen.active{opacity:1;transform:scale(1);pointer-events:all}
+
+        /* === TYPOGRAPHY === */
+        h1{
+            font-family:'Righteous',cursive;
+            font-size:clamp(1.6rem,5.5vw,3.5rem);
+            text-transform:uppercase;letter-spacing:2px;
+            background:linear-gradient(135deg,var(--pink),var(--blue),var(--purple));
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+            line-height:1.2;margin-bottom:8px;
+            text-align:center;
+        }
+        h1.gold-gradient{
+            background:linear-gradient(135deg,var(--gold),#fff5b0,var(--gold));
+            -webkit-background-clip:text;background-clip:text;
+        }
+        p{font-size:clamp(.95rem,2.5vw,1.3rem);font-weight:600;color:rgba(255,255,255,.7);margin:6px 0;text-align:center}
+        .emoji-big{font-size:clamp(2.5rem,9vw,5rem);line-height:1;margin-bottom:8px;animation:pulse 2s ease-in-out infinite}
+        @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+
+        /* === INPUTS === */
+        .input-group{margin:20px 0}
+        .input-group input,.secret-input{
+            padding:14px 20px;font-size:1.8rem;
+            font-family:'Press Start 2P',monospace;
+            width:140px;border:3px solid var(--pink);border-radius:14px;
+            background:rgba(255,45,117,.08);color:var(--pink);
+            text-align:center;outline:none;
+            -webkit-appearance:none;appearance:none;
+        }
+        .input-group input:focus,.secret-input:focus{
+            border-color:var(--blue);color:var(--blue);
+            background:rgba(0,229,255,.08);
+        }
+        .input-group input::placeholder,.secret-input::placeholder{color:rgba(255,45,117,.3);font-size:1rem}
+        .secret-input{width:180px;font-size:1.5rem;text-transform:lowercase}
+        /* Prevent iOS zoom on input focus */
+        @media(max-width:768px){
+            .input-group input,.secret-input{font-size:16px;padding:16px 20px}
+        }
+
+        /* === BUTTONS === */
+        .btn{
+            position:relative;display:inline-block;
+            padding:14px 36px;font-family:'Fredoka',sans-serif;
+            font-size:clamp(1rem,3vw,1.3rem);font-weight:700;
+            border:2px solid var(--pink);border-radius:14px;
+            background:transparent;color:var(--pink);cursor:pointer;
+            text-transform:uppercase;letter-spacing:1.5px;overflow:hidden;
+            transition:background .2s,color .2s,box-shadow .2s;
+            margin:6px;
+        }
+        .btn::before{
+            content:'';position:absolute;inset:0;
+            background:linear-gradient(135deg,var(--pink),var(--purple));
+            opacity:0;transition:opacity .2s;
+        }
+        /* Only hover on non-touch */
+        @media(hover:hover){
+            .btn:hover{color:#fff;box-shadow:0 6px 30px rgba(255,45,117,.4)}
+            .btn:hover::before{opacity:1}
+        }
+        .btn:active{transform:scale(.96)}
+        .btn span{position:relative;z-index:1}
+
+        .btn-big{
+            padding:18px 44px;font-size:clamp(1.1rem,3.5vw,1.5rem);
+            border-color:var(--gold);color:var(--gold);
+        }
+        .btn-big::before{background:linear-gradient(135deg,var(--gold),var(--orange))}
+
+        .btn-locked{
+            padding:14px 36px;font-size:clamp(1rem,3vw,1.3rem);font-weight:700;
+            font-family:'Fredoka',sans-serif;
+            border:2px solid rgba(255,255,255,.1);border-radius:14px;
+            background:rgba(255,255,255,.03);color:rgba(255,255,255,.15);
+            cursor:not-allowed;text-transform:uppercase;letter-spacing:1.5px;
+            display:inline-block;margin:6px;position:relative;
+        }
+        .btn-locked::after{content:'🔒';position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.8rem;opacity:.4}
+
+        /* === GAME HUD === */
+        .game-hud{
+            position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;
+            display:flex;gap:16px;align-items:center;
+            padding:10px 20px;background:rgba(10,10,26,.9);
+            border:2px solid var(--blue);border-radius:40px;
+            white-space:nowrap;
+            max-width:calc(100vw - 24px);
+        }
+        .game-hud .label{font-family:'Press Start 2P',monospace;font-size:clamp(.4rem,1.5vw,.6rem);color:rgba(0,229,255,.6);text-transform:uppercase}
+        .game-hud .value{font-family:'Press Start 2P',monospace;font-size:clamp(.8rem,2.5vw,1.3rem);color:var(--blue);text-shadow:0 0 10px rgba(0,229,255,.5)}
+        .hud-divider{width:1.5px;height:24px;background:linear-gradient(transparent,var(--blue),transparent);flex-shrink:0}
+        .game-hud.hard-mode{border-color:var(--pink);animation:hudRed .8s ease-in-out infinite}
+        .game-hud.hard-mode .value{color:var(--pink);text-shadow:0 0 10px rgba(255,45,117,.6)}
+        .game-hud.hard-mode .label{color:rgba(255,45,117,.7)}
+        .game-hud.hard-mode .hud-divider{background:linear-gradient(transparent,var(--pink),transparent)}
+        @keyframes hudRed{0%,100%{box-shadow:0 0 20px rgba(255,45,117,.3)}50%{box-shadow:0 0 40px rgba(255,45,117,.6)}}
+
+        .timer-danger{color:var(--orange)!important;text-shadow:0 0 10px rgba(255,140,0,.7)!important}
+        .timer-critical{color:var(--pink)!important;animation:blink .5s ease-in-out infinite}
+        @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+        .game-prompt{
+            font-family:'Righteous',cursive;
+            font-size:clamp(1.1rem,3.8vw,2.2rem);
+            color:var(--green);text-shadow:0 0 20px rgba(57,255,20,.4);
+            letter-spacing:1px;text-align:center;
+            animation:promptPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes promptPulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+        /* === WARNING === */
+        .warning-banner{
+            position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+            z-index:25;pointer-events:none;
+            font-family:'Press Start 2P',monospace;
+            font-size:clamp(.7rem,2.5vw,1.5rem);
+            color:var(--pink);text-shadow:0 0 25px rgba(255,45,117,.8);
+            white-space:nowrap;opacity:0;transition:opacity .3s;
+            text-align:center;
+        }
+        .warning-banner.visible{opacity:1;animation:wFlash .6s ease-in-out infinite}
+        @keyframes wFlash{0%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}50%{opacity:.5;transform:translate(-50%,-50%) scale(1.04)}}
+
+        .countdown-big{
+            position:fixed;top:calc(50% + 45px);left:50%;transform:translateX(-50%);
+            z-index:25;pointer-events:none;
+            font-family:'Press Start 2P',monospace;font-size:clamp(2rem,7vw,4.5rem);
+            color:var(--orange);text-shadow:0 0 30px rgba(255,140,0,.9);
+            opacity:0;
+        }
+        .countdown-big.visible{opacity:1;animation:cdPop .6s ease-out}
+        @keyframes cdPop{0%{transform:translateX(-50%) scale(2);opacity:0}40%{transform:translateX(-50%) scale(1);opacity:1}100%{opacity:0}}
+
+        /* === BALLOONS === */
+        .balloon{
+            position:absolute;bottom:-100px;
+            font-size:clamp(50px,12vw,75px);
+            cursor:pointer;user-select:none;z-index:15;
+            padding:10px;
+            touch-action:manipulation;
+            -webkit-tap-highlight-color:transparent;
+            will-change:transform,top;
+        }
+        .balloon:active{transform:scale(1.2)}
+        .balloon.hard{filter:drop-shadow(0 0 15px rgba(255,45,117,.6))}
+
+        .pop-effect{position:absolute;pointer-events:none;z-index:16;font-size:1.5rem;animation:popB .5s ease-out forwards}
+        @keyframes popB{0%{opacity:1;transform:scale(.5)}100%{opacity:0;transform:scale(2) translateY(-30px)}}
+
+        .music-note{position:absolute;bottom:-60px;pointer-events:none;user-select:none;z-index:12;opacity:.35}
+
+        /* === PROGRESS === */
+        .progress-wrap{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:min(85vw,450px);z-index:20}
+        .progress-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(0,229,255,.2);overflow:hidden}
+        .progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:8px;transition:width .3s ease-out}
+        .progress-fill.hard{background:linear-gradient(90deg,var(--orange),var(--pink))}
+
+        .angry-emoji{font-size:clamp(3.5rem,11vw,7rem);animation:angryShake .4s ease-in-out infinite}
+        @keyframes angryShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+
+        /* === FLAME === */
+        #screen-flame{z-index:11}
+        #flame-canvas{position:fixed;inset:0;z-index:11;pointer-events:none}
+        .flame-text{
+            font-family:'Righteous',cursive;font-size:clamp(1.6rem,5.5vw,3.5rem);
+            text-transform:uppercase;letter-spacing:3px;
+            background:linear-gradient(135deg,var(--orange),var(--pink),var(--gold));
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+            z-index:12;position:relative;animation:fTP 1s ease-in-out infinite;
+        }
+        @keyframes fTP{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+        /* === GALAXY === */
+        #screen-memory{
+            z-index:60;
+            background:radial-gradient(ellipse at 20% 50%,#0b0033,transparent 50%),
+                        radial-gradient(ellipse at 80% 20%,#1a0040,transparent 40%),
+                        radial-gradient(ellipse at 50% 80%,#0d001a,transparent 50%),#030010;
+            transition:opacity 1.5s ease-in-out,transform .5s ease;
+        }
+        #galaxy-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+        .memory-text{
+            font-family:'Black Ops One',cursive;
+            font-size:clamp(1rem,3vw,1.8rem);
+            color:#ffd700;
+            -webkit-text-stroke:1px #000;paint-order:stroke fill;
+            text-align:center;line-height:1.8;
+            max-width:90vw;padding:0 10px;
+            z-index:2;position:relative;
+            text-shadow:0 0 15px rgba(255,215,0,.5),2px 2px 4px rgba(0,0,0,.8);
+            animation:memIn 2s ease-out both;
+        }
+        @keyframes memIn{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+        .memory-emoji{font-size:2.5rem;margin-bottom:15px;z-index:2;position:relative;animation:memIn 1.5s ease-out both}
+
+        /* === LAUNCH === */
+        #screen-launch{z-index:65;background:radial-gradient(ellipse at center,#0a0020,#030010 70%)}
+        .launch-number{
+            font-family:'Press Start 2P',monospace;font-size:clamp(4rem,14vw,9rem);
+            color:var(--blue);text-shadow:0 0 40px rgba(0,229,255,.8);opacity:0;
+        }
+        .launch-number.visible{opacity:1;animation:lPop .8s ease-out}
+        @keyframes lPop{0%{transform:scale(3);opacity:0}30%{transform:scale(1);opacity:1}70%{opacity:1}100%{transform:scale(.8);opacity:0}}
+        .launch-success{
+            font-family:'Press Start 2P',monospace;font-size:clamp(.8rem,2.5vw,1.5rem);
+            color:var(--green);text-shadow:0 0 25px rgba(57,255,20,.6);
+            opacity:0;text-align:center;line-height:2.2;
+        }
+        .launch-success.visible{opacity:1;animation:sGlow 1.5s ease-in-out}
+        @keyframes sGlow{0%{opacity:0;transform:scale(.8)}50%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+
+        /* === SHUTDOWN === */
+        #screen-shutdown{background:#000;z-index:100}
+        .shutdown-text{font-family:'Press Start 2P',monospace;font-size:clamp(.8rem,2.5vw,1.4rem);color:var(--pink);text-shadow:0 0 15px rgba(255,45,117,.6);text-align:center;line-height:2.2}
+
+        .secret-hint{font-family:'Dancing Script',cursive;font-size:clamp(.85rem,2vw,1.1rem);color:rgba(255,255,255,.35);margin-top:12px;font-style:italic}
+
+        #confetti{position:fixed;inset:0;z-index:50;pointer-events:none}
+
+        @keyframes shakeIt{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+        .shake{animation:shakeIt .5s ease}
+
+        .stagger-1{animation:fadeUp .6s .1s both}.stagger-2{animation:fadeUp .6s .25s both}
+        .stagger-3{animation:fadeUp .6s .4s both}.stagger-4{animation:fadeUp .6s .55s both}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    </style>
+</head>
+<body>
+
+    <div class="bg-grid"></div>
+    <div class="bg-glow one"></div>
+    <div class="bg-glow two"></div>
+    <div class="bg-glow three"></div>
+    <canvas id="particles"></canvas>
+    <canvas id="confetti"></canvas>
+    <canvas id="flame-canvas"></canvas>
+
+    <!-- Age -->
+    <div id="screen-age" class="screen active">
+        <div class="emoji-big stagger-1">🎂</div>
+        <h1 class="stagger-2">Birthday Challenge</h1>
+        <p class="stagger-3">Enter your age to prove it's really you</p>
+        <div class="input-group stagger-3"><input type="number" id="ageInput" placeholder="??" min="24" max="25" inputmode="numeric" pattern="[0-9]*"></div>
+        <button class="btn stagger-4" onclick="checkAge()"><span>Verify Identity</span></button>
+    </div>
+
+    <!-- Balloon Game -->
+    <div id="screen-game" class="screen">
+        <div class="game-hud" style="display:none" id="gameHud">
+            <div style="text-align:center"><div class="label">Popped</div><div class="value" id="score">0</div></div>
+            <div class="hud-divider"></div>
+            <div style="text-align:center"><div class="label">Target</div><div class="value" id="target">0</div></div>
+            <div class="hud-divider"></div>
+            <div style="text-align:center"><div class="label">Time</div><div class="value" id="timerValue">20</div></div>
+        </div>
+        <div class="game-prompt" id="gamePrompt">⚡ Get Ready! ⚡</div>
+        <div class="progress-wrap" id="progressWrap" style="display:none">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+    </div>
+
+    <div class="warning-banner" id="warningBanner">🔥 HARD MODE! 🔥</div>
+    <div class="countdown-big" id="countdownBig"></div>
+
+    <!-- Flame -->
+    <div id="screen-flame" class="screen"><div class="flame-text">🔥 YOU DID IT! 🔥</div></div>
+
+    <!-- Prank 1 -->
+    <div id="screen-prank-1" class="screen">
+        <div class="emoji-big">🎁</div>
+        <h1 class="gold-gradient">Want to see your gift?</h1>
+        <p style="margin-bottom:16px">Choose wisely...</p>
+        <div><span class="btn-locked">Yes, please!</span><button class="btn" onclick="playClick();goToAngry()"><span>No thanks</span></button></div>
+    </div>
+
+    <!-- Angry -->
+    <div id="screen-angry" class="screen">
+        <div class="angry-emoji">😠</div>
+        <h1>How dare you say no 😠</h1>
+        <p>...don't lie, I know you want it ;)</p>
+        <button class="btn" onclick="playClick();goToPrank2()" style="margin-top:12px"><span>Fine, try again</span></button>
+    </div>
+
+    <!-- Prank 2 -->
+    <div id="screen-prank-2" class="screen">
+        <div class="emoji-big">✨</div>
+        <h1 class="gold-gradient">Ready for your gift?</h1>
+        <p style="margin-bottom:16px">Last chance!</p>
+        <div><button class="btn btn-big" onclick="playClick();goToFinal()"><span>Yes!</span></button><span class="btn-locked">No way</span></div>
+    </div>
+
+    <!-- Final -->
+    <div id="screen-final" class="screen">
+        <div class="emoji-big">🎉</div>
+        <h1 class="gold-gradient" style="font-size:clamp(1.6rem,6vw,4rem)">Ready to unwrap it?!</h1>
+        <p>This is it... the moment of truth</p>
+        <button class="btn btn-big" onclick="playClick();showSecretQuestion()" style="margin-top:16px"><span>🎁 Show Me My Gift!</span></button>
+    </div>
+
+    <!-- Secret -->
+    <div id="screen-secret" class="screen">
+        <div class="emoji-big">🔐</div>
+        <h1>Final Security Check</h1>
+        <p>Enter the only 3-letter word we know</p>
+        <div class="input-group"><input type="text" id="secretInput" class="secret-input" placeholder="???" maxlength="3" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+        <button class="btn btn-big" onclick="checkSecret()"><span>Unlock Gift</span></button>
+        <div class="secret-hint">this is how it started for us ✨</div>
+    </div>
+
+    <!-- Memory (Galaxy) -->
+    <div id="screen-memory" class="screen">
+        <canvas id="galaxy-canvas"></canvas>
+        <div class="memory-emoji">🌅</div>
+        <div class="memory-text">
+            NOW RECALL YOUR MEMORIES ...THE DAY OF THE SUNRISE IN THE BEACH WITH HOT SUN AND THE DINNER OUT WE HAD.<br><br>
+            ALSO HAPPY ENDING??? 😉<br><br>
+            DO YOU REMEMBER IT ?
+        </div>
+    </div>
+
+    <!-- Launch -->
+    <div id="screen-launch" class="screen">
+        <div class="launch-number" id="launchNumber">3</div>
+        <div class="launch-success" id="launchSuccess">✅ LOADING SUCCESSFUL ✅<br>🎁 OPENING YOUR GIFT...</div>
+    </div>
+
+    <!-- Shutdown -->
+    <div id="screen-shutdown" class="screen">
+        <div class="shutdown-text">❌ ACCESS DENIED ❌<br><br>Wrong answer.<br>Everything is shutting down...<br><br>🔌 Goodbye.</div>
+    </div>
+
+    <script>
+    // === WEB AUDIO — works offline on all mobile browsers ===
+    let audioCtx;
+    function ensureAudio(){
+        if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+        if(audioCtx.state==='suspended') audioCtx.resume();
+    }
+
+    function playPop(){
+        ensureAudio();
+        const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type='sine';o.frequency.setValueAtTime(800,audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(200,audioCtx.currentTime+.15);
+        g.gain.setValueAtTime(.3,audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.15);
+        o.start();o.stop(audioCtx.currentTime+.15);
+    }
+
+    function playClick(){
+        ensureAudio();
+        const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type='square';o.frequency.setValueAtTime(600,audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(400,audioCtx.currentTime+.08);
+        g.gain.setValueAtTime(.15,audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.08);
+        o.start();o.stop(audioCtx.currentTime+.08);
+    }
+
+    function playSuccess(){
+        ensureAudio();
+        [523,659,784].forEach((f,i)=>{
+            const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+            o.connect(g);g.connect(audioCtx.destination);
+            o.type='sine';o.frequency.value=f;
+            g.gain.setValueAtTime(.2,audioCtx.currentTime+i*.12);
+            g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+i*.12+.3);
+            o.start(audioCtx.currentTime+i*.12);o.stop(audioCtx.currentTime+i*.12+.3);
+        });
+    }
+
+    function playFail(){
+        ensureAudio();
+        const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type='sawtooth';o.frequency.setValueAtTime(300,audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(100,audioCtx.currentTime+.4);
+        g.gain.setValueAtTime(.2,audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.4);
+        o.start();o.stop(audioCtx.currentTime+.4);
+    }
+
+    function playCountdown(){
+        ensureAudio();
+        const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type='sine';o.frequency.value=440;
+        g.gain.setValueAtTime(.15,audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.2);
+        o.start();o.stop(audioCtx.currentTime+.2);
+    }
+
+    // Unlock audio on first touch (iOS requirement)
+    document.addEventListener('touchstart',ensureAudio,{once:true});
+    document.addEventListener('click',ensureAudio,{once:true});
+
+    // === PARTICLES (reduced count on mobile) ===
+    const isMobile=window.innerWidth<768;
+    const pCanvas=document.getElementById('particles'),pCtx=pCanvas.getContext('2d');
+    let bgP=[];
+    function resizeP(){pCanvas.width=innerWidth;pCanvas.height=innerHeight}resizeP();addEventListener('resize',resizeP);
+    class BgP{
+        constructor(){this.reset()}
+        reset(){this.x=Math.random()*pCanvas.width;this.y=Math.random()*pCanvas.height;this.s=Math.random()*1.5+.3;this.vy=-(Math.random()*.2+.08);this.vx=(Math.random()-.5)*.2;this.o=Math.random()*.4+.1;this.c=['#ff2d75','#00e5ff','#bf5af2','#ffd700'][Math.floor(Math.random()*4)]}
+        update(){this.y+=this.vy;this.x+=this.vx;if(this.y<-5){this.reset();this.y=pCanvas.height+5}}
+        draw(){pCtx.beginPath();pCtx.arc(this.x,this.y,this.s,0,Math.PI*2);pCtx.fillStyle=this.c;pCtx.globalAlpha=this.o;pCtx.fill();pCtx.globalAlpha=1}
+    }
+    for(let i=0;i<(isMobile?35:70);i++)bgP.push(new BgP());
+    (function aP(){pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);bgP.forEach(p=>{p.update();p.draw()});requestAnimationFrame(aP)})();
+
+    // === CONFETTI ===
+    const cCanvas=document.getElementById('confetti'),cCtx=cCanvas.getContext('2d');
+    let conf=[],confOn=false;
+    function resizeC(){cCanvas.width=innerWidth;cCanvas.height=innerHeight}resizeC();addEventListener('resize',resizeC);
+    class Conf{constructor(){this.x=Math.random()*cCanvas.width;this.y=-20-Math.random()*200;this.w=Math.random()*8+5;this.h=Math.random()*5+3;this.c=['#ff2d75','#00e5ff','#bf5af2','#ffd700','#39ff14','#ff8c00'][Math.floor(Math.random()*6)];this.vy=Math.random()*3+2;this.vx=(Math.random()-.5)*4;this.rot=Math.random()*360;this.rs=(Math.random()-.5)*10}update(){this.y+=this.vy;this.x+=this.vx;this.rot+=this.rs;this.vy+=.03}draw(){cCtx.save();cCtx.translate(this.x,this.y);cCtx.rotate(this.rot*Math.PI/180);cCtx.fillStyle=this.c;cCtx.fillRect(-this.w/2,-this.h/2,this.w,this.h);cCtx.restore()}}
+    function burstConfetti(){confOn=true;for(let i=0;i<(isMobile?80:150);i++)conf.push(new Conf())}
+    (function aC(){if(!confOn){requestAnimationFrame(aC);return}cCtx.clearRect(0,0,cCanvas.width,cCanvas.height);conf=conf.filter(c=>c.y<cCanvas.height+50);conf.forEach(c=>{c.update();c.draw()});if(!conf.length)confOn=false;requestAnimationFrame(aC)})();
+
+    // === FLAMES ===
+    const fCanvas=document.getElementById('flame-canvas'),fCtx=fCanvas.getContext('2d');
+    let fl=[],flOn=false;
+    function resizeF(){fCanvas.width=innerWidth;fCanvas.height=innerHeight}resizeF();addEventListener('resize',resizeF);
+    class Fl{constructor(){this.reset()}reset(){this.x=Math.random()*fCanvas.width;this.y=fCanvas.height+Math.random()*30;this.sz=Math.random()*35+12;this.vy=-(Math.random()*3.5+1.5);this.vx=(Math.random()-.5)*1.5;this.life=1;this.decay=Math.random()*.012+.007;const t=Math.random();if(t<.3){this.r=255;this.g=50+Math.random()*40;this.b=0}else if(t<.6){this.r=255;this.g=130+Math.random()*70;this.b=0}else if(t<.85){this.r=255;this.g=200+Math.random()*55;this.b=30}else{this.r=255;this.g=70;this.b=70}}update(){this.y+=this.vy;this.x+=this.vx+Math.sin(this.y*.02)*1.2;this.life-=this.decay;this.sz*=.996;if(this.life<=0)this.reset()}draw(){const g=fCtx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.sz);g.addColorStop(0,`rgba(${this.r},${this.g},${this.b},${this.life*.7})`);g.addColorStop(.4,`rgba(${this.r},${Math.max(0,this.g-50)},0,${this.life*.3})`);g.addColorStop(1,`rgba(${this.r},0,0,0)`);fCtx.beginPath();fCtx.arc(this.x,this.y,this.sz,0,Math.PI*2);fCtx.fillStyle=g;fCtx.fill()}}
+    function startFlames(){flOn=true;fl=[];const n=isMobile?70:130;for(let i=0;i<n;i++){const f=new Fl();f.y=Math.random()*fCanvas.height;fl.push(f)}}
+    function stopFlames(){flOn=false;fl=[];fCtx.clearRect(0,0,fCanvas.width,fCanvas.height)}
+    (function aF(){if(!flOn){requestAnimationFrame(aF);return}fCtx.globalCompositeOperation='source-over';fCtx.fillStyle='rgba(10,10,26,0.18)';fCtx.fillRect(0,0,fCanvas.width,fCanvas.height);fCtx.globalCompositeOperation='lighter';fl.forEach(f=>{f.update();f.draw()});fCtx.globalCompositeOperation='source-over';requestAnimationFrame(aF)})();
+
+    // === GALAXY ===
+    const gCanvas=document.getElementById('galaxy-canvas'),gCtx=gCanvas.getContext('2d');
+    let stars=[],galOn=false;
+    function resizeG(){gCanvas.width=innerWidth;gCanvas.height=innerHeight}resizeG();addEventListener('resize',resizeG);
+    class Star{constructor(){this.x=Math.random()*gCanvas.width;this.y=Math.random()*gCanvas.height;this.s=Math.random()*2+.3;this.baseO=Math.random()*.6+.3;this.o=this.baseO;this.ts=Math.random()*.03+.01;this.tp=Math.random()*Math.PI*2;this.c=['#fff','#ffe4f0','#e0e8ff','#fff5cc','#d4c5ff'][Math.floor(Math.random()*5)]}update(){this.tp+=this.ts;this.o=this.baseO+Math.sin(this.tp)*.25}draw(){gCtx.beginPath();gCtx.arc(this.x,this.y,this.s,0,Math.PI*2);gCtx.fillStyle=this.c;gCtx.globalAlpha=Math.max(0,this.o);gCtx.fill();if(this.s>1.3){gCtx.globalAlpha=this.o*.2;gCtx.beginPath();gCtx.arc(this.x,this.y,this.s*2.5,0,Math.PI*2);gCtx.fill()}gCtx.globalAlpha=1}}
+    function startGalaxy(){galOn=true;stars=[];for(let i=0;i<(isMobile?120:250);i++)stars.push(new Star())}
+    function stopGalaxy(){galOn=false;stars=[]}
+    (function aG(){if(!galOn){requestAnimationFrame(aG);return}gCtx.clearRect(0,0,gCanvas.width,gCanvas.height);stars.forEach(s=>{s.update();s.draw()});requestAnimationFrame(aG)})();
+
+    // === GAME STATE ===
+    let popped=0,target=0,hardMode=false,gameOver=false;
+    let countdownTime=20,countdownInt=null,spawnInt=null,noteInt=null,activeBalloons=0;
+    const HARD_THRESHOLD=19;
+
+    function switchScreen(h,s){document.getElementById(h).classList.remove('active');setTimeout(()=>document.getElementById(s).classList.add('active'),80)}
+
+    function checkAge(){
+        playClick();
+        const input=document.getElementById('ageInput');
+        const age=parseInt(input.value);
+        if(age===24||age===25){
+            target=age;document.getElementById('target').innerText=target;
+            document.getElementById('gamePrompt').innerText='Pop the '+target+' balloons in 20 seconds!';
+            switchScreen('screen-age','screen-game');
+            setTimeout(()=>{document.getElementById('gameHud').style.display='flex';document.getElementById('progressWrap').style.display='block';startSpawning();startNotes();startCountdown()},600);
+        }else{
+            playFail();
+            input.classList.add('shake');setTimeout(()=>input.classList.remove('shake'),500);
+            input.value='';input.placeholder='Nice try! 🤨';
+        }
+    }
+    document.getElementById('ageInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkAge()});
+    document.getElementById('ageInput').addEventListener('input',e=>{if(e.target.value.length>2)e.target.value=e.target.value.slice(0,2)});
+
+    // === COUNTDOWN ===
+    function startCountdown(){
+        countdownTime=20;document.getElementById('timerValue').innerText=countdownTime;
+        countdownInt=setInterval(()=>{
+            if(gameOver){clearInterval(countdownInt);return}
+            countdownTime--;const tv=document.getElementById('timerValue');tv.innerText=countdownTime;
+            tv.className='value';
+            if(countdownTime<=10)tv.classList.add('timer-danger');
+            if(countdownTime<=5){tv.classList.remove('timer-danger');tv.classList.add('timer-critical')}
+            if(countdownTime<=5&&countdownTime>0){
+                playCountdown();
+                const cd=document.getElementById('countdownBig');cd.innerText=countdownTime;
+                cd.classList.remove('visible');void cd.offsetWidth;cd.classList.add('visible');
+                setTimeout(()=>cd.classList.remove('visible'),550);
+            }
+            if(countdownTime<=0){clearInterval(countdownInt);playFail();resetGame()}
+        },1000);
+    }
+
+    function resetGame(){
+        popped=0;hardMode=false;activeBalloons=0;
+        document.getElementById('score').innerText=0;
+        document.getElementById('progressFill').style.width='0%';
+        document.getElementById('progressFill').classList.remove('hard');
+        document.getElementById('gameHud').classList.remove('hard-mode');
+        document.getElementById('gamePrompt').innerText='Pop the '+target+' balloons in 20 seconds!';
+        document.getElementById('gamePrompt').style.color='';document.getElementById('gamePrompt').style.textShadow='';
+        document.getElementById('countdownBig').classList.remove('visible');
+        document.getElementById('timerValue').className='value';
+        document.querySelectorAll('.balloon,.music-note').forEach(el=>el.remove());
+        clearInterval(spawnInt);clearInterval(noteInt);
+        const banner=document.getElementById('warningBanner');
+        banner.innerText="⏰ TIME'S UP! AGAIN! ⏰";banner.classList.add('visible');
+        setTimeout(()=>{banner.classList.remove('visible');banner.innerText='🔥 HARD MODE! 🔥';startSpawning();startNotes();startCountdown()},2000);
+    }
+
+    // === NOTES ===
+    const notes=['🎵','🎶','♪','♫','🎼','🎹','🎸','🎷','🎺','🎻','🥁'];
+    function startNotes(){noteInt=setInterval(createNote,isMobile?1400:1100)}
+    function createNote(){
+        const n=document.createElement('div');n.className='music-note';
+        n.innerText=notes[Math.floor(Math.random()*notes.length)];
+        n.style.left=Math.random()*88+6+'%';
+        n.style.fontSize=(18+Math.random()*14)+'px';
+        document.body.appendChild(n);
+        const spd=.5+Math.random()*.4;let y=innerHeight+50,sw=Math.random()*Math.PI*2,rot=0;const rs=(Math.random()-.5)*1.5;
+        (function r(){y-=spd;sw+=.015;rot+=rs;n.style.top=y+'px';n.style.marginLeft=Math.sin(sw)*18+'px';n.style.transform=`rotate(${rot}deg)`;if(y<-60){n.remove();return}requestAnimationFrame(r)})();
+    }
+
+    // === BALLOONS ===
+    function startSpawning(){
+        spawnInt=setInterval(()=>{
+            if(gameOver||popped>=target){clearInterval(spawnInt);return}
+            if(hardMode){if(activeBalloons<2)createBalloon()}else{createBalloon()}
+        },hardMode?300:600);
+    }
+
+    function activateHardMode(){
+        hardMode=true;playFail();
+        const banner=document.getElementById('warningBanner');banner.classList.add('visible');
+        setTimeout(()=>banner.classList.remove('visible'),2500);
+        document.getElementById('gameHud').classList.add('hard-mode');
+        document.getElementById('progressFill').classList.add('hard');
+        document.getElementById('gamePrompt').innerText='🔥 HURRY UP! 🔥';
+        document.getElementById('gamePrompt').style.color='var(--pink)';
+        document.getElementById('gamePrompt').style.textShadow='0 0 20px rgba(255,45,117,0.6)';
+        clearInterval(spawnInt);clearInterval(noteInt);
+        noteInt=setInterval(createNote,isMobile?700:500);
+        startSpawning();
+    }
+
+    function createBalloon(){
+        activeBalloons++;
+        const b=document.createElement('div');b.className='balloon'+(hardMode?' hard':'');b.innerText='🎈';
+        b.style.left=Math.random()*75+10+'%';document.body.appendChild(b);
+        const speed=hardMode?(5+Math.random()*2.5):(2+Math.random()*1.2);
+        const swA=hardMode?(25+Math.random()*20):15;const swS=hardMode?.045:.02;
+        let py=innerHeight+80,sw=Math.random()*Math.PI*2,frame,dead=false;
+
+        function rise(){
+            if(dead)return;py-=speed;sw+=swS;
+            b.style.top=py+'px';b.style.bottom='auto';b.style.marginLeft=Math.sin(sw)*swA+'px';
+            if(py<-100){cancelAnimationFrame(frame);b.remove();activeBalloons--;return}
+            frame=requestAnimationFrame(rise);
+        }
+        frame=requestAnimationFrame(rise);
+
+        function pop(e){
+            if(dead||gameOver)return;
+            e.preventDefault();e.stopPropagation();
+            dead=true;cancelAnimationFrame(frame);activeBalloons--;popped++;
+            playPop();
+
+            const r=b.getBoundingClientRect();
+            const sparkCount=isMobile?3:5;
+            for(let i=0;i<sparkCount;i++){
+                const s=document.createElement('div');s.className='pop-effect';
+                s.innerText=['✨','💥','⭐','🌟'][Math.floor(Math.random()*4)];
+                s.style.left=r.left+Math.random()*30-15+'px';
+                s.style.top=r.top+Math.random()*30-15+'px';
+                document.body.appendChild(s);setTimeout(()=>s.remove(),500);
+            }
+            b.remove();
+            document.getElementById('score').innerText=popped;
+            document.getElementById('progressFill').style.width=(popped/target*100)+'%';
+
+            if(popped===HARD_THRESHOLD&&!hardMode)activateHardMode();
+            if(popped>=target){
+                gameOver=true;clearInterval(spawnInt);clearInterval(countdownInt);clearInterval(noteInt);
+                document.querySelectorAll('.balloon,.music-note').forEach(el=>el.remove());
+                document.getElementById('warningBanner').classList.remove('visible');
+                document.getElementById('countdownBig').classList.remove('visible');
+                playSuccess();burstConfetti();showFlameScreen();
+            }
+        }
+        b.addEventListener('click',pop);
+        b.addEventListener('touchstart',pop,{passive:false});
+    }
+
+    // === FLAME SCREEN ===
+    function showFlameScreen(){
+        setTimeout(()=>{
+            document.getElementById('gameHud').style.display='none';
+            document.getElementById('progressWrap').style.display='none';
+            switchScreen('screen-game','screen-flame');startFlames();
+            setTimeout(()=>{stopFlames();switchScreen('screen-flame','screen-prank-1')},3500);
+        },700);
+    }
+
+    // === SECRET ===
+    function showSecretQuestion(){switchScreen('screen-final','screen-secret');setTimeout(()=>document.getElementById('secretInput').focus(),500)}
+    document.getElementById('secretInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkSecret()});
+
+    function checkSecret(){
+        playClick();
+        const val=document.getElementById('secretInput').value.trim().toLowerCase();
+        if(val==='str'){
+            playSuccess();burstConfetti();
+            setTimeout(()=>showMemoryScreen(),800);
+        }else{
+            playFail();
+            document.getElementById('secretInput').classList.add('shake');
+            setTimeout(()=>{
+                document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+                document.querySelectorAll('.bg-glow,.bg-grid').forEach(el=>el.style.display='none');
+                setTimeout(()=>document.getElementById('screen-shutdown').classList.add('active'),500);
+            },600);
+        }
+    }
+
+    // === MEMORY (GALAXY) ===
+    function showMemoryScreen(){
+        switchScreen('screen-secret','screen-memory');startGalaxy();
+        setTimeout(()=>{
+            const mem=document.getElementById('screen-memory');
+            mem.style.opacity='0';mem.style.transition='opacity 1.5s ease-in-out';
+            setTimeout(()=>{mem.classList.remove('active');mem.style.opacity='';mem.style.transition='';stopGalaxy();showLaunchCountdown()},1600);
+        },7000);
+    }
+
+    // === 3..2..1 ===
+    function showLaunchCountdown(){
+        document.getElementById('screen-launch').classList.add('active');
+        const numEl=document.getElementById('launchNumber'),successEl=document.getElementById('launchSuccess');
+        let count=3;
+        function showNum(){
+            playCountdown();
+            numEl.innerText=count;numEl.style.display='block';successEl.style.display='none';
+            numEl.classList.remove('visible');void numEl.offsetWidth;numEl.classList.add('visible');
+            setTimeout(()=>{numEl.classList.remove('visible');count--;
+                if(count>0){setTimeout(showNum,300)}
+                else{setTimeout(()=>{numEl.style.display='none';successEl.style.display='block';successEl.classList.add('visible');playSuccess();
+                    setTimeout(()=>{
+                                // Try YouTube app first, fallback to web
+                                const videoId='16gvzo_ftoA';
+                                const appUrl='vnd.youtube://shorts/'+videoId;
+                                const webUrl='https://youtube.com/shorts/'+videoId+'?feature=share';
+                                const start=Date.now();
+                                window.location.href=appUrl;
+                                setTimeout(()=>{if(Date.now()-start<2500)window.location.href=webUrl},1500);
+                            },2000);
+                },300)}
+            },800);
+        }
+        setTimeout(showNum,500);
+    }
+
+    function goToAngry(){switchScreen('screen-prank-1','screen-angry')}
+    function goToPrank2(){switchScreen('screen-angry','screen-prank-2')}
+    function goToFinal(){burstConfetti();switchScreen('screen-prank-2','screen-final')}
+
+    // Prevent pull-to-refresh and bounce on mobile
+    document.addEventListener('touchmove',e=>{if(e.target.closest('.screen'))e.preventDefault()},{passive:false});
+    </script>
+</body>
+</html>
